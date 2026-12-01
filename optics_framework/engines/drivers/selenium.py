@@ -40,15 +40,16 @@ if (window.__opticsResponses === undefined) {
     // Read the clone in chunks that stop at LIMIT, so a long body never fills the memory.
     if (!clone.body) { try { return await clone.text(); } catch (e) { return ''; } }
     const reader = clone.body.getReader();
+    const decoder = new TextDecoder();
     let body = '';
     try {
       while (body.length <= LIMIT) {
         const chunk = await reader.read();
         if (chunk.done) break;
-        body += new TextDecoder().decode(chunk.value, { stream: true });
+        body += decoder.decode(chunk.value, { stream: true });
       }
     } catch (e) {}
-    try { reader.releaseLock(); } catch (e) {}
+    try { await reader.cancel(); } catch (e) {}
     return body.slice(0, LIMIT);
   };
   const headersOf = (raw) => {
